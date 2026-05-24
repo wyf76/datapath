@@ -10,10 +10,7 @@ module ID_EX (
     input  wire [31:0] ID_RTData,      
     input  wire [31:0] ID_SignExtend,  
     input  wire [31:0] ID_PC,          
-    input  wire [31:0] ID_RDData,      
     input  wire [5:0]  ID_RD,          
-    input  wire [5:0]  ID_RSAddr,      
-    input  wire [5:0]  ID_RTAddr,      
     
     // --- Control Inputs from Control Unit ---
     input  wire [3:0]  ID_ALUOp,      
@@ -33,10 +30,7 @@ module ID_EX (
     output reg  [31:0] EX_RTData,
     output reg  [31:0] EX_SignExtend,
     output reg  [31:0] EX_PC,
-    output reg  [31:0] EX_RDData,
     output reg  [5:0]  EX_RD,
-    output reg  [5:0]  EX_RSAddr,
-    output reg  [5:0]  EX_RTAddr,
     output reg  [3:0]  EX_ALUOp,
     output reg         EX_RegWrite,
     output reg         EX_MemRead,
@@ -56,10 +50,7 @@ module ID_EX (
             EX_RTData      <= 32'b0;
             EX_SignExtend  <= 32'b0;
             EX_PC          <= 32'b0;
-            EX_RDData      <= 32'b0;
             EX_RD          <= 6'b0;
-            EX_RSAddr      <= 6'b0;
-            EX_RTAddr      <= 6'b0;
             EX_ALUOp       <= 4'b0;
             EX_RegWrite    <= 1'b0;
             EX_MemRead     <= 1'b0;
@@ -76,10 +67,7 @@ module ID_EX (
             EX_RTData      <= ID_RTData;
             EX_SignExtend  <= ID_SignExtend;
             EX_PC          <= ID_PC;
-            EX_RDData      <= ID_RDData;
             EX_RD          <= ID_RD;
-            EX_RSAddr      <= ID_RSAddr;
-            EX_RTAddr      <= ID_RTAddr;
             EX_ALUOp       <= ID_ALUOp;
             EX_RegWrite    <= ID_RegWrite;
             EX_MemRead     <= ID_MemRead;

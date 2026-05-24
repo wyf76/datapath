@@ -10,7 +10,6 @@ module EX_MEM (
     input  wire [31:0] EX_RTData,     
     input  wire [31:0] EX_SignExtend,
     input  wire [31:0] EX_PC,
-    input  wire [31:0] EX_RDData,
     input  wire [5:0]  EX_RD,         
     input  wire        EX_N,
     input  wire        EX_Z,
@@ -30,7 +29,6 @@ module EX_MEM (
     output reg  [31:0] MEM_RTData,
     output reg  [31:0] MEM_SignExtend,
     output reg  [31:0] MEM_PC,
-    output reg  [31:0] MEM_RDData,
     output reg  [5:0]  MEM_RD,
     output reg         MEM_N,
     output reg         MEM_Z,
@@ -53,7 +51,6 @@ module EX_MEM (
             MEM_RTData    <= 32'b0;
             MEM_SignExtend<= 32'b0;
             MEM_PC        <= 32'b0;
-            MEM_RDData    <= 32'b0;
             MEM_RD        <= 6'b0;
             MEM_N         <= 1'b0;
             MEM_Z         <= 1'b0;
@@ -72,7 +69,6 @@ module EX_MEM (
             MEM_RTData    <= EX_RTData;
             MEM_SignExtend<= EX_SignExtend;
             MEM_PC        <= EX_PC;
-            MEM_RDData    <= EX_RDData;
             MEM_RD        <= EX_RD;
             MEM_N         <= EX_N;
             MEM_Z         <= EX_Z;

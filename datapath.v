@@ -12,22 +12,20 @@ module datapath(
     
     //ID Stage Signals
     wire [31:0] id_pc1, id_instr;
-    wire [31:0] rs_data, rt_data, rd_data, sign_ext_out;
+    wire [31:0] rs_data, rt_data, sign_ext_out;
     wire [21:0] imm_to_extend;
     wire [3:0]  aluop;
     wire        regwrt, memtoreg, pctoreg, br_neg, br_zero, jumpmem, memread, memwrt, alusrc, addv;
     
     //EX Stage Signals 
-    wire [31:0] ex_rsdata, ex_rtdata, ex_rddata, ex_signext, ex_pc, alu_b_in, alu_result;
-    wire [31:0] fwd_a_data, fwd_b_data;
-    wire [1:0]  forwardA, forwardB;
-    wire [5:0]  ex_rd, ex_rsaddr, ex_rtaddr;
+    wire [31:0] ex_rsdata, ex_rtdata, ex_signext, ex_pc, alu_b_in, alu_result;
+    wire [5:0]  ex_rd;
     wire [3:0]  ex_aluop;
     wire        ex_regwrt, ex_memread, ex_memwrite, ex_memtoreg, ex_pctoreg, ex_alusrc, ex_br_neg, ex_br_zero, ex_jumpmem, ex_is_addv;
     wire        alu_n, alu_z;
 
     //MEM Stage Signals
-    wire [31:0] mem_aluout, mem_rsdata, mem_rtdata, mem_rddata, mem_signext, mem_pc, mem_data_out, mem_address;
+    wire [31:0] mem_aluout, mem_rsdata, mem_rtdata, mem_signext, mem_pc, mem_data_out, mem_address;
     wire [5:0]  mem_rd;
     wire        mem_n, mem_z, mem_regwrt, mem_memread, mem_memwrite, mem_memtoreg, mem_pctoreg, mem_br_neg, mem_br_zero, mem_jumpmem, mem_is_addv;
 
@@ -92,8 +90,8 @@ module datapath(
 
     register rf(
         .clock(clock), .RegWrite(wb_regwrt),
-        .rs(id_instr[21:16]), .rt(id_instr[15:10]), .rd(wb_rd), .addv_rd(id_instr[27:22]),
-        .data_in(final_write_data), .rsout(rs_data), .rtout(rt_data), .rdout(rd_data)
+        .rs(id_instr[21:16]), .rt(id_instr[15:10]), .rd(wb_rd),
+        .data_in(final_write_data), .rsout(rs_data), .rtout(rt_data)
     );
 
     assign imm_to_extend = (id_instr[31:28] == 4'b1111) ? id_instr[21:0] : {{6{id_instr[15]}}, id_instr[15:0]};
@@ -101,46 +99,20 @@ module datapath(
 
     ID_EX idex_buf(
         .clock(clock), .reset(reset),
-        .ID_RSData(rs_data), .ID_RTData(rt_data), .ID_SignExtend(sign_ext_out), .ID_PC(id_pc1), .ID_RDData(rd_data),
-        .ID_RD(id_instr[27:22]), .ID_RSAddr(id_instr[21:16]), .ID_RTAddr(id_instr[15:10]),
+        .ID_RSData(rs_data), .ID_RTData(rt_data), .ID_SignExtend(sign_ext_out), .ID_PC(id_pc1), .ID_RD(id_instr[27:22]),
         .ID_ALUOp(aluop), .ID_RegWrite(regwrt), .ID_MemRead(memread), .ID_MemWrite(memwrt),
         .ID_MemToReg(memtoreg), .ID_PCToReg(pctoreg), .ID_ALUSrc(alusrc), .ID_BranchNeg(br_neg), .ID_BranchZero(br_zero), .ID_JumpMem(jumpmem),
         .ID_is_addv(addv),
-        .EX_RSData(ex_rsdata), .EX_RTData(ex_rtdata), .EX_SignExtend(ex_signext), .EX_PC(ex_pc), .EX_RDData(ex_rddata),
-        .EX_RD(ex_rd), .EX_RSAddr(ex_rsaddr), .EX_RTAddr(ex_rtaddr),
+        .EX_RSData(ex_rsdata), .EX_RTData(ex_rtdata), .EX_SignExtend(ex_signext), .EX_PC(ex_pc), .EX_RD(ex_rd),
         .EX_ALUOp(ex_aluop), .EX_RegWrite(ex_regwrt), .EX_MemRead(ex_memread), .EX_MemWrite(ex_memwrite),
         .EX_MemToReg(ex_memtoreg), .EX_PCToReg(ex_pctoreg), .EX_ALUSrc(ex_alusrc), .EX_BranchNeg(ex_br_neg), .EX_BranchZero(ex_br_zero), .EX_JumpMem(ex_jumpmem),
         .EX_is_addv(ex_is_addv)
     );
 
     // EX STAGE
-    // Forwarding Unit
-    // 00 means use normal ID/EX data
-    // 10 means forward from EX/MEM
-    // 01 means forward from MEM/WB
-    assign forwardA =
-        (mem_regwrt && ~mem_memtoreg && (mem_rd != 6'd0) && (mem_rd == ex_rsaddr)) ? 2'b10 :
-        (wb_regwrt  && (wb_rd  != 6'd0) && (wb_rd  == ex_rsaddr)) ? 2'b01 :
-        2'b00;
-
-    assign forwardB =
-        (mem_regwrt && ~mem_memtoreg && (mem_rd != 6'd0) && (mem_rd == ex_rtaddr)) ? 2'b10 :
-        (wb_regwrt  && (wb_rd  != 6'd0) && (wb_rd  == ex_rtaddr)) ? 2'b01 :
-        2'b00;
-
-    assign fwd_a_data =
-        (forwardA == 2'b10) ? mem_aluout :
-        (forwardA == 2'b01) ? final_write_data :
-        ex_rsdata;
-
-    assign fwd_b_data =
-        (forwardB == 2'b10) ? mem_aluout :
-        (forwardB == 2'b01) ? final_write_data :
-        ex_rtdata;
-
     // ALU Src B Mux: Select between RT data and Immediate
     mux alu_b_mux(
-        .A(fwd_b_data),      // 00: RT Data
+        .A(ex_rtdata),      // 00: RT Data
         .B(ex_signext),     // 01: Immediate
         .C(32'b0), .D(32'b0),
         .sel({1'b0, ex_alusrc}),
@@ -148,20 +120,19 @@ module datapath(
     );
 
     ALU main_alu(
-        .A(fwd_a_data), .B(alu_b_in), 
+        .A(ex_rsdata), .B(alu_b_in), 
         .add(ex_aluop == 4'b0100), .neg(ex_aluop == 4'b0110), .sub(ex_aluop == 4'b0111),
         .out(alu_result), .Z(alu_z), .N(alu_n)
     );
 
     EX_MEM exmem_buf(
         .clock(clock), .reset(reset),
-        .EX_ALUOut(alu_result), .EX_RSData(fwd_a_data), .EX_RTData(fwd_b_data), .EX_SignExtend(ex_signext), .EX_PC(ex_pc), .EX_RDData(ex_rddata),
-        .EX_RD(ex_rd),
+        .EX_ALUOut(alu_result), .EX_RSData(ex_rsdata), .EX_RTData(ex_rtdata), .EX_SignExtend(ex_signext), .EX_PC(ex_pc), .EX_RD(ex_rd),
         .EX_N(alu_n), .EX_Z(alu_z),
         .EX_MemRead(ex_memread), .EX_MemWrite(ex_memwrite), .EX_RegWrite(ex_regwrt),
         .EX_MemToReg(ex_memtoreg), .EX_PCToReg(ex_pctoreg), .EX_BranchNeg(ex_br_neg), .EX_BranchZero(ex_br_zero), .EX_JumpMem(ex_jumpmem),
         .EX_is_addv(ex_is_addv),
-        .MEM_ALUOut(mem_aluout), .MEM_RSData(mem_rsdata), .MEM_RTData(mem_rtdata), .MEM_SignExtend(mem_signext), .MEM_PC(mem_pc), .MEM_RDData(mem_rddata), .MEM_RD(mem_rd),
+        .MEM_ALUOut(mem_aluout), .MEM_RSData(mem_rsdata), .MEM_RTData(mem_rtdata), .MEM_SignExtend(mem_signext), .MEM_PC(mem_pc), .MEM_RD(mem_rd),
         .MEM_N(mem_n), .MEM_Z(mem_z), .MEM_MemRead(mem_memread), .MEM_MemWrite(mem_memwrite), .MEM_RegWrite(mem_regwrt),
         .MEM_MemToReg(mem_memtoreg), .MEM_PCToReg(mem_pctoreg), .MEM_BranchNeg(mem_br_neg), .MEM_BranchZero(mem_br_zero), .MEM_JumpMem(mem_jumpmem),
         .MEM_is_addv(mem_is_addv)
@@ -176,12 +147,8 @@ module datapath(
         .clock(clock),
         .read(mem_memread),
         .write(mem_memwrite),
-        .addv(mem_is_addv),
         .address(mem_address),
         .data_in(mem_rtdata),
-        .addv_base_a(mem_rsdata),
-        .addv_base_b(mem_rtdata),
-        .addv_count(mem_rddata),
         .data_out(mem_data_out)
     );
 
@@ -197,9 +164,8 @@ module datapath(
 
     // WB 
     // Write Back Mux
-    assign wb_addv_data = 32'b0;
+    assign wb_addv_data = wb_rsdata + wb_memdata;
     assign wb_svpc_data = wb_pc + wb_signext;
-    assign final_write_data = wb_normal_write_data;
 
     mux wb_mux(
         .A(wb_aluout),      // 00: ALU result
@@ -210,6 +176,7 @@ module datapath(
         .out(wb_normal_write_data)
     );
 
+    assign final_write_data = wb_is_addv ? wb_addv_data : wb_normal_write_data;
     assign flag_write = wb_regwrt & ~wb_memtoreg & ~wb_pctoreg & ~wb_is_addv;
 
     always @(posedge clock or posedge reset) begin
