@@ -78,9 +78,7 @@ module control(
             end
 
             4'b0001: begin // ADDV
-                // Extra credit instruction 12
                 // M[xrs+i] = M[xrs+i] + M[xrt+i], for i = 0 ... xrd
-                // This is handled inside data memory hardware.
                 addv  = 1;
             end
 
