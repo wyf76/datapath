@@ -59,7 +59,7 @@ module dataMem(
         if (addv && !addv_prev) begin
             // ADDV extra credit:
             // M[xrs+i] = M[xrs+i] + M[xrt+i]
-            // for i = 0 ... xrd
+            // for i = 0 ... n-1
             for (i = 0; i <= addv_count[15:0]; i = i + 1) begin
                 memory[(addv_base_a + i) & 16'hffff] <=
                     memory[(addv_base_a + i) & 16'hffff] +
